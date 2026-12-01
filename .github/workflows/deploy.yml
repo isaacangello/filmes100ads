@@ -69,6 +69,7 @@ jobs:
             **/.junie/**
             **/.github/**
             **/tests/**
+            **/scripts/invoke-server-reset.cjs
             **/scripts/validate-miner-deploy-config.cjs
             **/scripts/validate-miner-deploy-config.test.cjs
             **/scripts/validate-server-reset-response.cjs
@@ -81,16 +82,4 @@ jobs:
       - name: Clear caches and confirm reset
         env:
           DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
-        run: |
-          RESET_URL="https://filmes100ads.free.nf/server-reset.php"
-          if ! RESET_RESPONSE="$(curl --silent --max-time 30 --connect-timeout 10 \
-            --data-urlencode "key=${DEPLOY_KEY}" \
-            --write-out $'\n%{http_code}' \
-            "$RESET_URL" 2>/dev/null)"; then
-            echo "::error::Falha de transporte ao solicitar a limpeza de cache."
-            exit 1
-          fi
-
-          HTTP_STATUS="${RESET_RESPONSE##*$'\n'}"
-          RESET_BODY="${RESET_RESPONSE%$'\n'*}"
-          RESET_STATUS="$HTTP_STATUS" RESET_BODY="$RESET_BODY" node scripts/validate-server-reset-response.cjs
+        run: node scripts/invoke-server-reset.cjs

@@ -169,4 +169,8 @@ async function main() {
   }
 }
 
-main().catch(e => { console.error(`[p4o] Error: ${e.message}`); process.exit(1); });
+module.exports = { fetch, solveChallenge };
+
+if (require.main === module) {
+  main().catch(e => { console.error(`[p4o] Error: ${e.message}`); process.exit(1); });
+}

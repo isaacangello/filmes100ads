@@ -18,17 +18,33 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     exit;
 }
 
-$DEPLOY_KEY = getenv('DEPLOY_KEY') ?: '';
-if (!$DEPLOY_KEY && file_exists($envFile)) {
+$allowedKeys = [];
+
+$environmentKey = getenv('DEPLOY_KEY');
+if (is_string($environmentKey) && $environmentKey !== '') {
+    $allowedKeys[] = $environmentKey;
+}
+
+if (file_exists($envFile)) {
     $envContent = file_get_contents($envFile);
     if (preg_match('/^DEPLOY_KEY=(.+)$/m', $envContent, $m)) {
-        $DEPLOY_KEY = trim($m[1], '"\'');
+        $allowedKeys[] = trim($m[1], '"\'');
     }
 }
 
 $key = $_POST['key'] ?? '';
+$keyIsValid = false;
 
-if (!is_string($key) || $key === '' || !hash_equals($DEPLOY_KEY, $key)) {
+if (is_string($key) && $key !== '') {
+    foreach ($allowedKeys as $allowedKey) {
+        if (hash_equals($allowedKey, $key)) {
+            $keyIsValid = true;
+            break;
+        }
+    }
+}
+
+if (!$keyIsValid) {
     http_response_code(403);
     echo json_encode(['status' => 'error', 'error' => 'Invalid deploy key']);
     exit;
