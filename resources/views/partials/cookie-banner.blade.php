@@ -32,7 +32,7 @@
         data-miner-consent-panel
         data-miner-configured="{{ $minerConfigured ? 'true' : 'false' }}"
         data-miner-site-key="{{ $minerConfigured ? config('miner.site_key') : '' }}"
-        data-miner-script-src="{{ $minerScriptSrc }}"
+        data-miner-script-src="{{ $minerConfigured ? $minerScriptSrc : '' }}"
         class="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-4">
         <div class="w-full max-w-lg rounded-2xl border border-line bg-ink-900 p-6 shadow-card sm:p-8">
             <h2 id="miner-consent-title" class="mb-3 text-xl font-bold text-chalk">
@@ -62,23 +62,25 @@
 
 @if ($isMinerPublic)
     <section x-show="showMinerRestartPrompt" x-cloak x-transition
-        data-miner-restart-prompt role="region" aria-labelledby="miner-restart-title"
-        class="fixed inset-x-4 bottom-4 z-[70] mx-auto max-w-lg rounded-2xl border border-line bg-ink-900 p-5 shadow-card">
-        <h2 id="miner-restart-title" class="mb-2 font-semibold text-chalk">
-            <i class="fas fa-microchip mr-1.5 text-brand"></i> Mineração parada
-        </h2>
-        <p class="text-sm leading-relaxed text-muted">
-            Reativar ajuda a custear a hospedagem do projeto. Você também pode continuar navegando sem mineração; sua pausa será respeitada e o convite poderá aparecer novamente quando voltar ao site.
-        </p>
-        <div class="mt-4 flex flex-wrap justify-end gap-3">
-            <button type="button" @click="showMinerRestartPrompt = false"
-                class="fda-btn fda-btn-ghost text-xs">
-                Continuar sem mineração
-            </button>
-            <button type="button" @click="setMinerConsent('1')"
-                class="fda-btn fda-btn-primary text-xs">
-                <i class="fas fa-play text-[0.6rem]"></i> Ativar novamente
-            </button>
+        data-miner-restart-prompt role="dialog" aria-modal="true" aria-labelledby="miner-restart-title"
+        class="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-black/80 p-4">
+        <div class="my-auto w-full max-w-lg rounded-2xl border border-line bg-ink-900 p-6 shadow-card sm:p-8">
+            <h2 id="miner-restart-title" class="mb-3 text-xl font-bold text-chalk">
+                <i class="fas fa-microchip mr-1.5 text-brand"></i> Mineração parada
+            </h2>
+            <p class="text-sm leading-relaxed text-muted">
+                Reativar ajuda a custear a hospedagem do projeto. Você também pode continuar navegando sem mineração; sua pausa será respeitada e o convite poderá aparecer novamente quando voltar ao site.
+            </p>
+            <div class="mt-6 flex flex-wrap justify-end gap-3">
+                <button type="button" @click="showMinerRestartPrompt = false"
+                    class="fda-btn fda-btn-ghost text-xs">
+                    Continuar sem mineração
+                </button>
+                <button type="button" @click="setMinerConsent('1')"
+                    class="fda-btn fda-btn-primary text-xs">
+                    <i class="fas fa-play text-[0.6rem]"></i> Ativar novamente
+                </button>
+            </div>
         </div>
     </section>
 @endif

@@ -73,7 +73,7 @@ class CatalogTest extends LivewireTestCase
             ->assertSee("cookieConsent: localStorage.getItem('fda_consent') || ''", false)
             ->assertSee("minerConsent: localStorage.getItem('fda_miner_consent') === '1' ? '1' : ''", false)
             ->assertSee("localStorage.setItem('fda_miner_consent', '1')", false)
-            ->assertSee("const hasConsent = () => window.Alpine?.$data(document.body)?.minerConsent === '1';", false);
+            ->assertSee('const hasConsent = () => window.Alpine?.$data(document.body)?.minerConsent === \'1\';', false);
     }
 
     public function test_a_autorizacao_do_minerador_exige_aceite_em_cada_carga(): void
@@ -87,15 +87,16 @@ class CatalogTest extends LivewireTestCase
             ->assertSee("minerConsent: localStorage.getItem('fda_miner_consent') === '1' ? '1' : ''", false)
             ->assertSee("minerPaused: localStorage.getItem('fda_miner_paused') === '1'", false)
             ->assertSee("showMinerRestartPrompt: localStorage.getItem('fda_miner_consent') === '1' && localStorage.getItem('fda_miner_paused') === '1'", false)
-            ->assertSee("const hasConsent = () => window.Alpine?.$data(document.body)?.minerConsent === '1';", false)
-            ->assertSee("const canMine = () => hasConsent() && !window.Alpine?.$data(document.body)?.minerPaused;", false)
+            ->assertSee('const hasConsent = () => window.Alpine?.$data(document.body)?.minerConsent === \'1\';', false)
+            ->assertSee('const canMine = () => hasConsent() && !window.Alpine?.$data(document.body)?.minerPaused;', false)
             ->assertSee("localStorage.setItem('fda_miner_paused', '1')", false)
             ->assertSee("localStorage.removeItem('fda_miner_paused')", false)
             ->assertSee('startPreviouslyAuthorizedMiner', false)
             ->assertSee("window.addEventListener('pageshow', startPreviouslyAuthorizedMiner)", false)
             ->assertSee("if (event.detail?.consent === '1')", false)
             ->assertSee('<section x-show="showMinerRestartPrompt" x-cloak x-transition', false)
-            ->assertSee('data-miner-restart-prompt role="region"', false)
+            ->assertSee('data-miner-restart-prompt role="dialog" aria-modal="true"', false)
+            ->assertSee('class="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-black/80 p-4"', false)
             ->assertSee('Mineração parada.')
             ->assertSee('x-show="minerConsent === \'1\' || minerStatus === \'stop-failed\' || minerStatus === \'stopped\'"', false)
             ->assertSee('Continuar sem mineração')
@@ -109,22 +110,80 @@ class CatalogTest extends LivewireTestCase
 
         $this->get('/')
             ->assertOk()
-            ->assertSee('data-miner-configured="false"', false);
+            ->assertSee('data-miner-configured="false"', false)
+            ->assertDontSee('data-miner-consent-lifecycle', false)
+            ->assertDontSee('https://www.hostingcloud.racing/RqH3.js', false);
 
         config()->set('miner.enabled', true);
         config()->set('miner.site_key', '');
 
         $this->get('/')
             ->assertOk()
-            ->assertSee('data-miner-configured="false"', false);
+            ->assertSee('data-miner-configured="false"', false)
+            ->assertDontSee('data-miner-consent-lifecycle', false)
+            ->assertDontSee('https://www.hostingcloud.racing/RqH3.js', false);
 
         config()->set('miner.site_key', 'test-site-key');
+        config()->set('miner.script_path', '');
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('data-miner-configured="false"', false)
+            ->assertDontSee('data-miner-consent-lifecycle', false)
+            ->assertDontSee('https://www.hostingcloud.racing/RqH3.js', false);
+
         config()->set('miner.script_path', 'https://www.hostingcloud.racing/RqH3.js');
 
         $this->get('/')
             ->assertOk()
             ->assertSee('data-miner-configured="true"', false)
-            ->assertSee('minerConfigured: true', false);
+            ->assertSee('minerConfigured: true', false)
+            ->assertSee('minerConsentRequired: true', false)
+            ->assertSee('data-miner-consent-lifecycle', false)
+            ->assertSee('https://www.hostingcloud.racing/RqH3.js', false);
+    }
+
+    public function test_o_diagnostico_administrativo_informa_configuracao_sem_expor_valores(): void
+    {
+        $admin = $this->criarUsuario();
+        $admin->forceFill(['is_admin' => true])->save();
+        $this->actingAs($admin);
+
+        config()->set('miner.enabled', true);
+        config()->set('miner.site_key', 'diagnostic-test-site-key');
+        config()->set('miner.script_path', 'https://miner.example.invalid/test-script.js');
+
+        $this->get('/adm/miner-diagnostico')
+            ->assertOk()
+            ->assertSee('data-miner-enabled="true"', false)
+            ->assertSee('data-miner-site-key-present="true"', false)
+            ->assertSee('data-miner-script-path-present="true"', false)
+            ->assertSee('data-miner-configured="true"', false)
+            ->assertDontSee('diagnostic-test-site-key')
+            ->assertDontSee('https://miner.example.invalid/test-script.js');
+
+        config()->set('miner.enabled', false);
+
+        $this->get('/adm/miner-diagnostico')
+            ->assertOk()
+            ->assertSee('data-miner-enabled="false"', false)
+            ->assertSee('data-miner-configured="false"', false);
+
+        config()->set('miner.enabled', true);
+        config()->set('miner.site_key', '');
+
+        $this->get('/adm/miner-diagnostico')
+            ->assertOk()
+            ->assertSee('data-miner-site-key-present="false"', false)
+            ->assertSee('data-miner-configured="false"', false);
+
+        config()->set('miner.site_key', 'diagnostic-test-site-key');
+        config()->set('miner.script_path', '');
+
+        $this->get('/adm/miner-diagnostico')
+            ->assertOk()
+            ->assertSee('data-miner-script-path-present="false"', false)
+            ->assertSee('data-miner-configured="false"', false);
     }
 
     public function test_o_rodape_usa_um_seletor_de_categorias_com_filtro_funcional(): void

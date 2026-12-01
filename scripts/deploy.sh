@@ -74,10 +74,13 @@ if [[ -z "$DEPLOY_KEY" ]]; then
 fi
 
 # --- Determine target paths ---
-# P4O pattern: Everything lives inside htdocs/
-#   /filmes100ads.free.nf/htdocs/ = Laravel root (app, config, vendor, .env, etc.)
-#   /filmes100ads.free.nf/htdocs/public/ = Laravel public dir (index.php, build/)
-HTDOCS_PATH="/filmes100ads.free.nf/htdocs/"
+DEPLOY_PATH="$(awk -F= '$1 == "DEPLOY_PATH" { value = substr($0, index($0, "=") + 1); gsub(/^[[:space:]]+|[[:space:]]+$/, "", value); if (substr(value, 1, 1) == "\"" || substr(value, 1, 1) == "\047") value = substr(value, 2, length(value) - 2); print value; exit }' "$ENV_FILE")"
+DEPLOY_PATH="${DEPLOY_PATH#/}"
+DEPLOY_PATH="${DEPLOY_PATH%/}"
+if [[ "$DEPLOY_PATH" != "filmes100ads.free.nf/htdocs" ]]; then
+    fail "DEPLOY_PATH in .env must point to filmes100ads.free.nf/htdocs"
+fi
+HTDOCS_PATH="/${DEPLOY_PATH}/"
 SETUP_DOMAIN="http://filmes100ads.free.nf"
 
 # --- Validate ---

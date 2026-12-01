@@ -2,16 +2,21 @@
 /**
  * filmes100ads — Server Reset
  *
- * Clears ALL Laravel caches on the server: bootstrap/cache, storage/framework/cache,
- * storage/framework/views. Removes stale files. Self-deletes after execution.
+ * Clears Laravel caches on the server using a protected POST request.
  *
- * Usage: ?key=YOUR_KEY
+ * Usage: POST key=YOUR_KEY
  */
 
 header('Content-Type: application/json');
 
 $root = dirname(__DIR__);
 $envFile = $root . '/.env';
+
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    http_response_code(405);
+    echo json_encode(['status' => 'error', 'error' => 'Method not allowed']);
+    exit;
+}
 
 $DEPLOY_KEY = getenv('DEPLOY_KEY') ?: '';
 if (!$DEPLOY_KEY && file_exists($envFile)) {
@@ -21,11 +26,11 @@ if (!$DEPLOY_KEY && file_exists($envFile)) {
     }
 }
 
-$key = $_GET['key'] ?? '';
+$key = $_POST['key'] ?? '';
 
 if (!is_string($key) || $key === '' || !hash_equals($DEPLOY_KEY, $key)) {
     http_response_code(403);
-    echo json_encode(['error' => 'Invalid deploy key']);
+    echo json_encode(['status' => 'error', 'error' => 'Invalid deploy key']);
     exit;
 }
 
@@ -114,10 +119,8 @@ $response = [
     'total_removed' => count($removed),
 ];
 if (!empty($errors)) {
+    http_response_code(500);
     $response['errors'] = $errors;
 }
 
 echo json_encode($response, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
-
-// Self-delete
-@unlink(__FILE__);

@@ -24,12 +24,26 @@ jobs:
         env:
           NODE_ENV: production
 
+      - name: Validate miner deployment configuration
+        env:
+          DOTENV: ${{ secrets.DOTENV }}
+        run: node scripts/validate-miner-deploy-config.cjs
+
       - name: Prepare deployment files
+        id: prepare
         env:
           DOTENV: ${{ secrets.DOTENV }}
         run: |
           printf '%s\n' "$DOTENV" > .env
           cp public/.htaccess.htdocs .htaccess
+          DEPLOY_PATH="$(awk -F= '$1 == "DEPLOY_PATH" { value = substr($0, index($0, "=") + 1); gsub(/^[[:space:]]+|[[:space:]]+$/, "", value); if (substr(value, 1, 1) == "\"" || substr(value, 1, 1) == "\047") value = substr(value, 2, length(value) - 2); print value; exit }' .env)"
+          DEPLOY_PATH="${DEPLOY_PATH#/}"
+          DEPLOY_PATH="${DEPLOY_PATH%/}"
+          if [[ "$DEPLOY_PATH" != "filmes100ads.free.nf/htdocs" ]]; then
+            echo "::error::DEPLOY_PATH deve apontar para filmes100ads.free.nf/htdocs."
+            exit 1
+          fi
+          printf 'server_dir=/%s/\n' "$DEPLOY_PATH" >> "$GITHUB_OUTPUT"
 
       - name: Deploy via FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
@@ -37,7 +51,7 @@ jobs:
           server: ${{ secrets.FTP_HOST }}
           username: ${{ secrets.FTP_USER }}
           password: ${{ secrets.FTP_PASS }}
-          server-dir: /htdocs/
+          server-dir: ${{ steps.prepare.outputs.server_dir }}
           local-dir: ./
           exclude: |
             **/.git/**
@@ -55,11 +69,28 @@ jobs:
             **/.junie/**
             **/.github/**
             **/tests/**
+            **/scripts/validate-miner-deploy-config.cjs
+            **/scripts/validate-miner-deploy-config.test.cjs
+            **/scripts/validate-server-reset-response.cjs
+            **/scripts/validate-server-reset-response.test.cjs
             **/.env.example
             **/.env.testing
             **/.env.ftp
             **/.env.native
 
-      - name: Clear caches via browser
+      - name: Clear caches and confirm reset
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
         run: |
-          curl -s "http://filmes100ads.free.nf/server-reset.php?key=${{ secrets.DEPLOY_KEY }}&action=reset" --max-time 30 || true
+          RESET_URL="https://filmes100ads.free.nf/server-reset.php"
+          if ! RESET_RESPONSE="$(curl --silent --max-time 30 --connect-timeout 10 \
+            --data-urlencode "key=${DEPLOY_KEY}" \
+            --write-out $'\n%{http_code}' \
+            "$RESET_URL" 2>/dev/null)"; then
+            echo "::error::Falha de transporte ao solicitar a limpeza de cache."
+            exit 1
+          fi
+
+          HTTP_STATUS="${RESET_RESPONSE##*$'\n'}"
+          RESET_BODY="${RESET_RESPONSE%$'\n'*}"
+          RESET_STATUS="$HTTP_STATUS" RESET_BODY="$RESET_BODY" node scripts/validate-server-reset-response.cjs
