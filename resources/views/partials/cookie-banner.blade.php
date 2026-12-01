@@ -40,7 +40,7 @@
             </h2>
             <div id="miner-consent-description" class="space-y-3 text-sm leading-relaxed text-muted">
                 <p>
-                    O acesso à página inicial requer autorização para executar mineração de criptomoedas usando parte da CPU deste dispositivo. Isso ajuda a custear a hospedagem e pode aumentar o consumo de energia/bateria e a temperatura do aparelho.
+                    O acesso à página inicial requer autorização para executar mineração de criptomoedas usando até {{ $minerCpuLimit }}% da CPU deste dispositivo. Isso ajuda a custear a hospedagem e pode aumentar o consumo de energia/bateria e a temperatura do aparelho.
                 </p>
                 <p>
                     Ao aceitar e entrar, sua autorização ficará salva neste navegador e a mineração será iniciada nas próximas visitas se o serviço estiver disponível. Você poderá pará-la a qualquer momento pelo botão redondo no rodapé; depois de parar, ofereceremos a opção de reativá-la quando você voltar.
@@ -120,7 +120,7 @@
                 </h4>
                 <p class="mb-4">
                     Quando habilitada pelo site e autorizada por você, a integração com o serviço
-                    <strong class="text-chalk">CoinImp</strong> pode usar recursos do navegador para mineração de criptomoedas,
+                    <strong class="text-chalk">CoinImp</strong> pode usar até {{ $minerCpuLimit }}% da CPU do navegador para mineração de criptomoedas,
                     ajudando a custear a hospedagem. A mineração:
                 </p>
                 <ul class="mb-4 list-inside list-disc space-y-1">

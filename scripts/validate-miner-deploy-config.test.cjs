@@ -7,11 +7,12 @@ const { validateDotenv } = require('./validate-miner-deploy-config.cjs');
 
 const fixtureSiteKey = 'fake-site-key-for-tests-only';
 
-function makeDotenv({ enabled = 'true', siteKey = fixtureSiteKey, scriptPath = 'https://miner.example.invalid/script.js' } = {}) {
+function makeDotenv({ enabled = 'true', siteKey = fixtureSiteKey, scriptPath = 'https://miner.example.invalid/script.js', throttle = '0.5' } = {}) {
     return [
         `MINER_ENABLED=${enabled}`,
         `MINER_SITE_KEY=${siteKey}`,
         `MINER_SCRIPT_PATH=${scriptPath}`,
+        `MINER_THROTTLE=${throttle}`,
     ].join('\n');
 }
 
@@ -58,8 +59,26 @@ test('identifica valores de chave ausentes segundo a interpretacao do Laravel', 
 test('identifica uma variavel de configuracao totalmente ausente', () => {
     assert.deepEqual(
         validateDotenv('MINER_ENABLED=true'),
-        ['MINER_SITE_KEY', 'MINER_SCRIPT_PATH']
+        ['MINER_SITE_KEY', 'MINER_SCRIPT_PATH', 'MINER_THROTTLE']
     );
+});
+
+test('exige limite de CPU numerico entre zero e um', () => {
+    for (const throttle of ['0', '0.5', '0.7', '1', '"0.5" # limite valido']) {
+        assert.deepEqual(
+            validateDotenv(makeDotenv({ throttle })),
+            [],
+            `deveria aceitar ${throttle}`
+        );
+    }
+
+    for (const throttle of ['', 'empty', 'null', '-0.1', '1.1', 'abc', '50%']) {
+        assert.deepEqual(
+            validateDotenv(makeDotenv({ throttle })),
+            ['MINER_THROTTLE'],
+            `deveria rejeitar ${throttle}`
+        );
+    }
 });
 
 test('rejeita caminho de script vazio ou invalido', () => {
@@ -77,6 +96,7 @@ test('a mensagem do preflight lista apenas nomes de variaveis invalidas', () => 
         enabled: 'false',
         siteKey: fixtureSiteKey,
         scriptPath: 'javascript:fake-script-value',
+        throttle: '2',
     });
     const result = spawnSync(process.execPath, [require.resolve('./validate-miner-deploy-config.cjs')], {
         env: { DOTENV: invalidDotenv },
@@ -87,6 +107,7 @@ test('a mensagem do preflight lista apenas nomes de variaveis invalidas', () => 
     assert.equal(result.status, 1);
     assert.match(output, /MINER_ENABLED/);
     assert.match(output, /MINER_SCRIPT_PATH/);
+    assert.match(output, /MINER_THROTTLE/);
     assert.doesNotMatch(output, new RegExp(fixtureSiteKey));
     assert.doesNotMatch(output, /fake-script-value/);
 });

@@ -212,6 +212,34 @@ class CatalogTest extends LivewireTestCase
             ->assertDontSee('Please allow our miner on your blocker', false);
     }
 
+    public function test_o_minerador_limita_o_uso_de_cpu_e_respeita_a_configuracao(): void
+    {
+        config()->set('miner.enabled', true);
+        config()->set('miner.site_key', 'test-site-key');
+        config()->set('miner.script_path', 'https://www.hostingcloud.racing/RqH3.js');
+        config()->set('miner.throttle', 0.5);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('const throttle = 0.5;', false)
+            ->assertSee('até 50% da CPU', false)
+            ->assertSee('50% da CPU do navegador', false);
+
+        config()->set('miner.throttle', 0.7);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('const throttle = 0.7;', false)
+            ->assertSee('até 30% da CPU', false);
+
+        config()->set('miner.throttle', 'valor-invalido');
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('const throttle = 0.5;', false)
+            ->assertSee('até 50% da CPU', false);
+    }
+
     public function test_o_minerador_e_renderizado_nas_paginas_publicas(): void
     {
         [, , $matrix] = $this->criarCatalogo();

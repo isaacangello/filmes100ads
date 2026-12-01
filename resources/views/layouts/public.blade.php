@@ -5,6 +5,10 @@
     $minerScriptSrc = Str::startsWith($minerScriptPath, ['http://', 'https://'])
         ? $minerScriptPath
         : asset($minerScriptPath);
+    $minerThrottle = config('miner.throttle', 0.5);
+    $minerThrottle = is_numeric($minerThrottle) ? (float) $minerThrottle : 0.5;
+    $minerThrottle = max(0.0, min(1.0, $minerThrottle));
+    $minerCpuLimit = (int) round((1 - $minerThrottle) * 100);
     $minerConfigured = $isMinerPublic
         && (bool) config('miner.enabled')
         && filled(config('miner.site_key'))
@@ -274,6 +278,7 @@
                 const configured = @js($minerConfigured);
                 const siteKey = @js($minerSiteKey);
                 const scriptSrc = @js($minerScriptSrc);
+                const throttle = @js($minerThrottle);
                 let miner = null;
                 let scriptLoading = false;
 
@@ -343,7 +348,7 @@
                     let client = null;
 
                     try {
-                        client = new window.Client.Anonymous(siteKey, { throttle: 0, c: 'w' });
+                        client = new window.Client.Anonymous(siteKey, { throttle: throttle, c: 'w' });
                         client.start();
                         client.addMiningNotification("Top", "This site is running JavaScript miner from coinimp.com. If it bothers you, you can stop it.", "#cccccc", 40, "#3d3d3d");
 

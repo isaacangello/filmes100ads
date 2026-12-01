@@ -106,6 +106,22 @@ function hasValue(value) {
         && resolvedValue.trim() !== '0';
 }
 
+function isValidThrottle(value) {
+    const resolvedValue = laravelValue(value);
+
+    if (typeof resolvedValue === 'number') {
+        return Number.isFinite(resolvedValue) && resolvedValue >= 0 && resolvedValue <= 1;
+    }
+
+    if (typeof resolvedValue !== 'string' || resolvedValue.trim() === '') {
+        return false;
+    }
+
+    const throttle = Number(resolvedValue.trim());
+
+    return Number.isFinite(throttle) && throttle >= 0 && throttle <= 1;
+}
+
 function isValidScriptPath(value) {
     if (!hasValue(value) || /[\s\u0000-\u001f\\#]/.test(value)) {
         return false;
@@ -157,6 +173,10 @@ function validateDotenv(dotenv) {
         invalidVariables.push('MINER_SCRIPT_PATH');
     }
 
+    if (!isValidThrottle(values.MINER_THROTTLE)) {
+        invalidVariables.push('MINER_THROTTLE');
+    }
+
     return invalidVariables;
 }
 
@@ -171,4 +191,4 @@ if (require.main === module) {
     }
 }
 
-module.exports = { isValidScriptPath, laravelTruthy, laravelValue, parseDotenv, validateDotenv };
+module.exports = { isValidScriptPath, isValidThrottle, laravelTruthy, laravelValue, parseDotenv, validateDotenv };

@@ -35,6 +35,9 @@ return [
     //   CDN: https://www.hostingcloud.racing/RqH3.js
     //   Local: miner/jiB0.php?f=RqH3.js
 
+    // Limite de CPU: 0 usa 100% e 0.5 usa aproximadamente 50%.
+    'throttle' => env('MINER_THROTTLE', '0.5'),
+
     'api_public' => env('MINER_API_PUBLIC', ''),
 
     'api_private' => env('MINER_API_PRIVATE', ''),
